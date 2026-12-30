@@ -1,134 +1,65 @@
 "use client";
 
-import Navbar from "@/utils/navbar";
-import { motion } from "framer-motion";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { Button, buttonClass } from "@/components/button";
+import { Page } from "@/components/page";
+import { RequireUser } from "@/components/requireUser";
+import { clearSession } from "@/lib/session";
 
 export default function ProfilePage() {
     const router = useRouter();
-    const [loading, setLoading] = useState(true);
-    const [user, setUser] = useState({
-        name: "",
-        role: "",
-        email: "",
-        updatedAt: "",
-    });
 
-    useEffect(() => {
-        const userData = localStorage.getItem("user");
-        if (userData) {
-            setUser(JSON.parse(userData));
-            setLoading(false); // Done loading
-        } else {
-            toast.error("User not logged In.");
-            router.push("/auth"); // Redirect if not logged in
-        }
-    }, [router]);
-
-    if (loading)
-        return (
-            <div className="text-center pt-20 bg-[#F2EFE7] h-screen w-screen text-3xl justify-center">
-                Checking auth...
-            </div>
-        );
-
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        router.push("/"); // or wherever your login page is
+    const logout = () => {
+        router.push("/");
+        clearSession();
     };
 
     return (
-        <>
-            <Navbar />
-            <div className="bg-[#F2EFE7] h-screen">
-                <motion.div
-                    className="max-w-2xl mx-auto p-6"
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, ease: "easeOut" }}
-                >
-                    <div className="bg-white rounded-2xl shadow-xl border-2 border-[#9ACBD0] p-6 mt-20">
-                        <div className="flex flex-col md:flex-row items-center gap-6">
-                            <div className="relative w-32 h-32">
+        <Page>
+            <div className="mx-auto max-w-2xl px-4">
+                <RequireUser>
+                    {(user) => (
+                        <div className="rounded-2xl border-2 border-[#9ACBD0] bg-white p-6 shadow-xl">
+                            <div className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
                                 <Image
                                     src="/profile.jpg"
-                                    alt="Profile Picture"
-                                    fill
-                                    className={
-                                        "rounded-full border-4 border-[#48A6A7]"
-                                    }
-                                    style={{ objectFit: "cover" }}
-                                    sizes="(max-width: 768px) 100vw, 50vw"
-                                    priority
+                                    alt=""
+                                    width={128}
+                                    height={128}
+                                    className="h-32 w-32 rounded-full border-4 border-[#48A6A7] object-cover"
                                 />
+                                <div className="min-w-0">
+                                    <h1 className="text-2xl font-bold text-[#006A71]">{user.name}</h1>
+                                    <p className="break-words text-gray-700">{user.email}</p>
+                                    {user.role && (
+                                        <p className="mt-2 inline-block rounded-full bg-[#F2EFE7] px-3 py-1 text-xs text-[#006A71]">
+                                            {user.role}
+                                        </p>
+                                    )}
+                                    {user.createdAt && (
+                                        <p className="mt-2 text-sm text-gray-600">
+                                            Joined {new Date(user.createdAt).toLocaleDateString()}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
-
-                            <div className="text-center md:text-left">
-                                <h2 className="text-2xl font-bold text-[#006A71]">
-                                    {user.name}
-                                </h2>
-                                <p className="text-sm text-[#48A6A7]">
-                                    {user.email}
-                                </p>
-                                <span className="inline-block mt-2 px-3 py-1 text-xs bg-[#F2EFE7] text-[#006A71] rounded-full">
-                                    {user.role}
-                                </span>
+                            <div className="mt-6 flex flex-wrap gap-3">
+                                <Link href="/models/my" className={buttonClass()}>
+                                    My models
+                                </Link>
+                                <Link href="/upload-modal" className={buttonClass("secondary")}>
+                                    Upload a model
+                                </Link>
+                                <Button variant="secondary" onClick={logout}>
+                                    Log out
+                                </Button>
                             </div>
                         </div>
-
-                        <div className="mt-6 border-t pt-4 border-[#F2EFE7] text-sm text-gray-500">
-                            <p>
-                                <span className="font-medium text-[#006A71]">
-                                    Joined:
-                                </span>{" "}
-                                {user.updatedAt}
-                            </p>
-                        </div>
-                        <div className="mt-4 flex justify-end">
-                            <motion.button
-                                onClick={() => router.push("/upload-modal")}
-                                whileTap={{ scale: 0.95 }}
-                                className="bg-gradient-to-r from-[#48A6A7] to-[#006A71] hover:opacity-90 text-white px-5 py-2 rounded-md font-medium transition"
-                            >
-                                Upload Model
-                            </motion.button>
-                        </div>
-
-                        <div className="mt-4 flex justify-end">
-                            <motion.button
-                                onClick={() => router.push("/models/my")}
-                                whileTap={{ scale: 0.95 }}
-                                className="bg-gradient-to-r from-[#48A6A7] to-[#006A71] hover:opacity-90 text-white px-5 py-2 rounded-md font-medium transition"
-                            >
-                                Your Model
-                            </motion.button>
-                        </div>
-
-
-                        <div className="mt-4 flex justify-end">
-                            <motion.button
-                                whileTap={{ scale: 0.95 }}
-                                className="bg-gradient-to-r from-[#48A6A7] to-[#006A71] hover:opacity-90 text-white px-5 py-2 rounded-md font-medium transition"
-                            >
-                                Edit Profile
-                            </motion.button>
-                        </div>
-                        <div className="mt-4 flex justify-end">
-                            <motion.button
-                                onClick={handleLogout}
-                                whileTap={{ scale: 0.95 }}
-                                className="bg-gradient-to-r from-[#48A6A7] to-[#006A71] hover:opacity-90 text-white px-5 py-2 rounded-md font-medium transition"
-                            >
-                                logout
-                            </motion.button>
-                        </div>
-                    </div>
-                </motion.div>
+                    )}
+                </RequireUser>
             </div>
-        </>
+        </Page>
     );
 }

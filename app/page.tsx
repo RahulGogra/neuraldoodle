@@ -3,7 +3,7 @@ import Navbar from "@/utils/navbar";
 import type { NextPage } from "next";
 import { motion } from "framer-motion";
 import Image from "next/image";
-import { FaFacebook, FaTwitter, FaLinkedin, FaGithub } from "react-icons/fa";
+import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import AnimatedWaveSVG from "@/components/animatedSvg";
 import Link from "next/link";
 
@@ -64,21 +64,21 @@ const Home: NextPage = () => {
         },
         {
             title: "Runs in Your Browser",
-            desc: "Everything happens locally in your browser – no cloud processing required.",
+            desc: "Training and prediction run on your device. Your images are never uploaded.",
             icon: "https://cdn-icons-png.flaticon.com/512/686/686089.png",
             bg: "#9ACBD0",
             text: "#006A71",
         },
         {
-            title: "Works with Images, Sound, & Poses",
-            desc: "Use images, sound, or body movements to train your model.",
+            title: "See How Accurate It Is",
+            desc: "Every trained model gets a cross-validated accuracy score and a confusion matrix.",
             icon: "https://cdn-icons-png.flaticon.com/512/2921/2921222.png",
             bg: "#48A6A7",
             text: "#F2EFE7",
         },
         {
-            title: "Export & Use Anywhere",
-            desc: "Deploy your trained models in websites, apps, or creative projects.",
+            title: "Save & Share",
+            desc: "Download your model, keep it in your library, or share it publicly.",
             icon: "https://cdn-icons-png.flaticon.com/512/3159/3159020.png",
             bg: "#006A71",
             text: "#F2EFE7",
@@ -97,51 +97,56 @@ const Home: NextPage = () => {
 
                 {/* Content section above the waves */}
                 <section className="relative z-10 flex flex-col items-center justify-center min-h-screen bg-transparent text-gray-900 text-center ">
-                    <h1 className="text-6xl md:text-8xl font-bold text-[#006A71]">
-                        Teachable Machine
+                    <h1 className="text-5xl sm:text-6xl md:text-8xl font-bold text-[#006A71]">
+                        NeuralDoodle
                     </h1>
-                    <p className="mt-4 text-2xl md:text-4xl max-w-xl text-[#006a71] flex flex-wrap justify-center">
-                        {text.split("").map((char, index) => (
-                            <motion.span
-                                key={index}
-                                whileHover={{
-                                    y: -10,
-                                    rotate: Math.random() * 10 - 5,
-                                }}
-                                transition={{
-                                    type: "spring",
-                                    stiffness: 200,
-                                    damping: 10,
-                                }}
-                                className="inline-block cursor-pointer"
-                            >
-                                {char === " " ? "\u00A0" : char}
-                            </motion.span>
+                    <p
+                        aria-label={text}
+                        className="mt-4 text-2xl md:text-4xl max-w-xl px-4 text-[#006a71] flex flex-wrap justify-center gap-x-[0.3em]"
+                    >
+                        {/* Grouped by word so that lines never break inside one. */}
+                        {text.split(" ").map((word, wordIndex) => (
+                            <span key={wordIndex} aria-hidden className="inline-flex">
+                                {word.split("").map((char, index) => (
+                                    <motion.span
+                                        key={index}
+                                        whileHover={{ y: -10, rotate: index % 2 ? 5 : -5 }}
+                                        transition={{
+                                            type: "spring",
+                                            stiffness: 200,
+                                            damping: 10,
+                                        }}
+                                        className="inline-block"
+                                    >
+                                        {char}
+                                    </motion.span>
+                                ))}
+                            </span>
                         ))}
                     </p>
-                    <div className="mt-6 flex gap-4">
+                    <div className="mt-6 flex flex-wrap justify-center gap-4">
                         <motion.div
                             whileHover={{
                                 scale: 1.1,
                             }}
                             whileTap={{ scale: 0.9 }}
-                            className="px-6 py-3 bg-[#48A6A7] text-white font-semibold rounded-lg shadow-lg hover:bg-[#006A71] transition cursor-pointer"
+                            className="bg-[#48A6A7] text-white font-semibold rounded-lg shadow-lg hover:bg-[#006A71] transition cursor-pointer"
                         >
-                            <Link href="/train">Start Training</Link>
+                            <Link href="/train" className="block px-6 py-3">Start Training</Link>
                         </motion.div>
                         <motion.div
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
-                            className="px-6 py-3 bg-[#9ACBD0] text-gray-900 font-semibold rounded-lg shadow-lg hover:bg-[#48A6A7] transition cursor-pointer"
+                            className="bg-[#9ACBD0] text-gray-900 font-semibold rounded-lg shadow-lg hover:bg-[#48A6A7] transition cursor-pointer"
                         >
-                            <Link href="/importModel">Make Predictions</Link>
+                            <Link href="/importModel" className="block px-6 py-3">Make Predictions</Link>
                         </motion.div>
                         <motion.div
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
-                            className="px-6 py-3 bg-[#48A6A7] text-gray-900 font-semibold rounded-lg shadow-lg hover:bg-[#48A6A7] transition cursor-pointer"
+                            className="bg-[#48A6A7] text-gray-900 font-semibold rounded-lg shadow-lg hover:bg-[#48A6A7] transition cursor-pointer"
                         >
-                            <Link href="/models">Uploaded Models</Link>
+                            <Link href="/models" className="block px-6 py-3">Model Library</Link>
                         </motion.div>
                     </div>
                 </section>
@@ -224,7 +229,7 @@ const Home: NextPage = () => {
                     transition={{ duration: 0.8, delay: 0.2 }}
                     viewport={{ once: false, amount: 0.5 }}
                 >
-                    Teachable Machine is flexible – use files or capture
+                    NeuralDoodle is flexible – use files or capture
                     examples live. You can even choose to use it entirely
                     on-device, without any webcam or microphone data leaving
                     your computer.
@@ -357,7 +362,7 @@ const Home: NextPage = () => {
                     transition={{ duration: 0.6 }}
                     viewport={{ once: false, amount: 0.5 }}
                 >
-                    Why Use Teachable Machine?
+                    Why Use NeuralDoodle?
                 </motion.h2>
 
                 <motion.p
@@ -367,7 +372,7 @@ const Home: NextPage = () => {
                     transition={{ duration: 0.8, delay: 0.2 }}
                     viewport={{ once: false, amount: 0.5 }}
                 >
-                    Teachable Machine makes AI accessible to everyone – whether
+                    NeuralDoodle makes AI accessible to everyone – whether
                     you&apos; re an educator, student, or creative. Build,
                     train, and deploy models effortlessly.
                 </motion.p>
@@ -415,10 +420,10 @@ const Home: NextPage = () => {
                         {/* 🚀 Brand Info */}
                         <div>
                             <h2 className="text-2xl font-bold">
-                                Teachable Machine
+                                NeuralDoodle
                             </h2>
                             <p className="mt-2 text-gray-300">
-                                AI-powered training made simple & accessible.
+                                Train image classifiers in your browser.
                             </p>
                         </div>
 
@@ -438,18 +443,18 @@ const Home: NextPage = () => {
                                 </li>
                                 <li>
                                     <a
-                                        href="/features"
+                                        href="/train"
                                         className="hover:text-[#9ACBD0] transition"
                                     >
-                                        Features
+                                        Train
                                     </a>
                                 </li>
                                 <li>
                                     <a
-                                        href="/learn"
+                                        href="/models"
                                         className="hover:text-[#9ACBD0] transition"
                                     >
-                                        Learn
+                                        Model library
                                     </a>
                                 </li>
                                 <li>
@@ -468,25 +473,22 @@ const Home: NextPage = () => {
                             <h3 className="text-lg font-semibold">Follow Us</h3>
                             <div className="flex justify-center md:justify-start space-x-4 mt-3">
                                 <a
-                                    href="https://facebook.com"
+                                    href="https://x.com/Rahulgogra"
+                                    aria-label="X"
                                     className="hover:text-[#9ACBD0] transition"
                                 >
-                                    <FaFacebook size={24} />
+                                    <FaXTwitter size={24} />
                                 </a>
                                 <a
-                                    href="https://twitter.com"
-                                    className="hover:text-[#9ACBD0] transition"
-                                >
-                                    <FaTwitter size={24} />
-                                </a>
-                                <a
-                                    href="https://linkedin.com"
+                                    href="https://www.linkedin.com/in/rahul-gogra-ba4135203/"
+                                    aria-label="LinkedIn"
                                     className="hover:text-[#9ACBD0] transition"
                                 >
                                     <FaLinkedin size={24} />
                                 </a>
                                 <a
-                                    href="https://github.com"
+                                    href="https://github.com/RahulGogra/neuraldoodle"
+                                    aria-label="GitHub"
                                     className="hover:text-[#9ACBD0] transition"
                                 >
                                     <FaGithub size={24} />
@@ -498,8 +500,7 @@ const Home: NextPage = () => {
                     {/* 📌 Bottom Bar */}
                     <div className="text-center mt-10 border-t border-[#48A6A7] pt-4 text-gray-300">
                         <p>
-                            © {new Date().getFullYear()} Teachable Machine. All
-                            rights reserved.
+                            © {new Date().getFullYear()} NeuralDoodle
                         </p>
                     </div>
                 </div>

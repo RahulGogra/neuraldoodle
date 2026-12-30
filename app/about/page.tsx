@@ -17,7 +17,7 @@ export default function About() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.8 }}
                     >
-                        About Teachable Machine
+                        About NeuralDoodle
                     </motion.h1>
                     <motion.p
                         className="mt-4 text-lg max-w-2xl text-gray-700"

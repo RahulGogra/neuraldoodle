@@ -1,56 +1,112 @@
 import express from "express";
-const router = express.Router();
+import mongoose from "mongoose";
+import { z } from "zod";
 import ModelObject from "../models/Model.js";
-import verifyToken from "../middleware/auth.js";
+import { optionalAuth, requireAuth } from "../middleware/auth.js";
+import { asyncHandler, HttpError } from "../middleware/errors.js";
+import { parseModel } from "../../shared/modelFormat.js";
 
-// POST /api/model/upload
-router.post('/upload', async (req, res) => {
-  try {
-    const { name, modelJson, isPublic, user } = req.body;
+const router = express.Router();
 
-    if (!name || !modelJson) {
-      return res.status(400).json({ error: 'Name and modelJson are required.' });
-    }
-
-    const newModel = new ModelObject({
-      name,
-      modelJson,
-      isPublic: isPublic || false,
-      createdBy: user.id,
-    });
-
-    await newModel.save();
-
-    res.status(201).json({ message: 'Model uploaded successfully', model: newModel });
-  } catch (err) {
-    console.error('Upload error:', err);
-    res.status(500).json({ error: 'Server error' });
-  }
+const uploadSchema = z.object({
+    name: z
+        .string("Model name is required.")
+        .trim()
+        .min(1, "Model name is required.")
+        .max(80, "Model name is too long."),
+    isPublic: z.boolean("isPublic must be true or false.").default(false),
+    modelJson: z.unknown(),
 });
+const visibilitySchema = z.object({ isPublic: z.boolean("isPublic must be true or false.") });
 
-router.get("/all", async (req, res) => {
-  try {
-    const models = await ModelObject.find({ isPublic: true });
+const notFound = () => new HttpError(404, "Model not found.");
 
-    res.status(200).json(models);
-  } catch (err) {
-    console.error("Error fetching models:", err);
-    res.status(500).json({ error: "Failed to fetch models" });
-  }
-});
+router.param("id", (req, res, next, id) =>
+    next(mongoose.isValidObjectId(id) ? undefined : notFound())
+);
 
-router.get("/my", verifyToken, async (req, res) => {
-  try {
-    console.log(req.user.id);
-    const models = await ModelObject.find({ createdBy: req.user.id });
+/** Lists leave out the embeddings, which can be megabytes per model. */
+const listModels = (filter) =>
+    ModelObject.find(filter)
+        .select("-modelJson")
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .populate("createdBy", "name")
+        .lean();
 
-    res.status(200).json(models);
+router.post(
+    "/upload",
+    requireAuth,
+    asyncHandler(async (req, res) => {
+        const { name, isPublic, modelJson } = uploadSchema.parse(req.body);
+        const model = parseModel(modelJson);
+        try {
+            const saved = await ModelObject.create({
+                name,
+                isPublic,
+                modelJson: model,
+                classes: model.classes.map(({ label, samples }) => ({ label, samples })),
+                // The owner comes from the verified token, never from the body.
+                createdBy: req.user.id,
+            });
+            res.status(201).json({ id: saved._id, name: saved.name });
+        } catch (err) {
+            if (err.code === 11000) {
+                throw new HttpError(409, "That model name is taken. Choose another one.");
+            }
+            throw err;
+        }
+    })
+);
 
-  } catch (err) {
-    console.error("Error fetching models:", err);
-    res.status(500).json({ error: "Failed to fetch models" });
-  }
-});
+router.get(
+    "/all",
+    asyncHandler(async (req, res) => res.json(await listModels({ isPublic: true })))
+);
 
+router.get(
+    "/my",
+    requireAuth,
+    asyncHandler(async (req, res) => res.json(await listModels({ createdBy: req.user.id })))
+);
+
+router.get(
+    "/:id",
+    optionalAuth,
+    asyncHandler(async (req, res) => {
+        const model = await ModelObject.findById(req.params.id).lean();
+        const isOwner = model && String(model.createdBy) === req.user?.id;
+        // 404 rather than 403, so private models are not revealed.
+        if (!model || (!model.isPublic && !isOwner)) throw notFound();
+        res.json({ _id: model._id, name: model.name, modelJson: model.modelJson });
+    })
+);
+
+router.patch(
+    "/:id",
+    requireAuth,
+    asyncHandler(async (req, res) => {
+        const { isPublic } = visibilitySchema.parse(req.body);
+        const { matchedCount } = await ModelObject.updateOne(
+            { _id: req.params.id, createdBy: req.user.id },
+            { isPublic }
+        );
+        if (!matchedCount) throw notFound();
+        res.json({ isPublic });
+    })
+);
+
+router.delete(
+    "/:id",
+    requireAuth,
+    asyncHandler(async (req, res) => {
+        const { deletedCount } = await ModelObject.deleteOne({
+            _id: req.params.id,
+            createdBy: req.user.id,
+        });
+        if (!deletedCount) throw notFound();
+        res.status(204).end();
+    })
+);
 
 export default router;

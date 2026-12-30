@@ -1,228 +1,139 @@
-/* eslint-disable @next/next/no-img-element */
-import { useState, useRef, useEffect } from "react";
+/* eslint-disable @next/next/no-img-element -- previews are local data URLs */
+"use client";
+import toast from "react-hot-toast";
+import { useWebcam } from "@/lib/useWebcam";
+import { Button, buttonClass } from "./button";
+
+export interface TrainingClass {
+    id: string;
+    name: string;
+    images: string[];
+}
 
 interface ClassProps {
-    cls: { name: string; images: string[]; count: number };
-    onAddImage: (className: string, image: string) => void;
-    onDeleteClass: (className: string) => void;
-    onDeleteImage: (className: string, imageIndex: number) => void;
-    onEditClass: (className: string, newName: string) => void;
-    openDropdownIndex: number | null;
-    setOpenDropdownIndex: (index: number | null) => void;
-    index: number;
+    cls: TrainingClass;
+    disabled: boolean;
+    onRename: (name: string) => void;
+    onAddImages: (images: string[]) => void;
+    onDeleteImage: (index: number) => void;
+    onDelete: () => void;
 }
+
+const SAMPLE_SIZE = 224; // MobileNet's input size.
+
+const readFile = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
 
 export const Class = ({
     cls,
-    onAddImage,
-    onDeleteClass,
+    disabled,
+    onRename,
+    onAddImages,
     onDeleteImage,
-    onEditClass,
-    openDropdownIndex,
-    setOpenDropdownIndex,
-    index,
+    onDelete,
 }: ClassProps) => {
-    const [isCameraActive, setIsCameraActive] = useState(false);
-    const videoRef = useRef<HTMLVideoElement | null>(null);
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const { videoRef, isActive, start, stop } = useWebcam();
 
-    // Start camera for this class
-    const startCamera = async () => {
-        if (isCameraActive) return;
+    const capture = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = SAMPLE_SIZE;
+        const context = canvas.getContext("2d");
+        if (!videoRef.current || !context) return;
+        context.drawImage(videoRef.current, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+        onAddImages([canvas.toDataURL("image/jpeg", 0.9)]);
+    };
 
+    const upload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const input = e.target;
+        const files = Array.from(input.files ?? []);
+        const images = files.filter((file) => file.type.startsWith("image/"));
+        if (images.length < files.length) toast.error("Only image files can be added.");
         try {
-            const constraints = { video: { width: 640, height: 480 } };
-            const stream = await navigator.mediaDevices.getUserMedia(
-                constraints
-            );
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-                videoRef.current.play();
-            }
-            setIsCameraActive(true);
-        } catch (error) {
-            console.error("Failed to access camera:", error);
-            alert(
-                "Failed to access camera. Please ensure your camera is connected and permissions are granted."
-            );
+            onAddImages(await Promise.all(images.map(readFile)));
+        } catch {
+            toast.error("Could not read those images.");
         }
+        input.value = ""; // Allow choosing the same file again.
     };
-
-    // Stop camera for this class
-    const stopCamera = () => {
-        if (!isCameraActive) return;
-
-        if (videoRef.current && videoRef.current.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach((track) => track.stop());
-            videoRef.current.srcObject = null;
-            setIsCameraActive(false);
-        }
-    };
-
-    // Capture image and add it to the class
-    const captureImage = () => {
-        if (!videoRef.current || !canvasRef.current) return;
-
-        const ctx = canvasRef.current.getContext("2d");
-        if (!ctx) return;
-
-        ctx.drawImage(videoRef.current, 0, 0, 224, 224);
-        const imageBase64 = canvasRef.current.toDataURL();
-        onAddImage(cls.name, imageBase64);
-    };
-
-    // Handle image upload
-    const onUploadImage = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            if (reader.result) {
-                onAddImage(cls.name, reader.result.toString());
-            }
-        };
-        reader.readAsDataURL(file);
-    };
-
-    // Cleanup camera on component unmount
-    useEffect(() => {
-        const videoElement = videoRef.current;
-
-        return () => {
-            if (videoElement && videoElement.srcObject) {
-                const stream = videoElement.srcObject as MediaStream;
-                stream.getTracks().forEach((track) => track.stop());
-                videoElement.srcObject = null;
-                setIsCameraActive(false);
-            }
-        };
-    }, []);
 
     return (
-        <div className="bg-white border border-[#9ACBD0] rounded-lg shadow-lg p-5">
-            {/* Header with Editable Title and Dropdown */}
-            <div className="relative flex justify-between items-center">
+        <fieldset
+            disabled={disabled}
+            className="min-w-0 rounded-lg border border-[#9ACBD0] bg-white p-5 shadow"
+        >
+            <div className="flex items-center gap-3">
                 <input
-                    type="text"
+                    aria-label="Class name"
                     value={cls.name}
-                    onChange={(e) => onEditClass(cls.name, e.target.value)}
-                    className="text-xl font-semibold text-[#006A71] bg-transparent border-b-2 border-[#9ACBD0] focus:outline-none focus:border-[#006A71] w-2/3 transition-all"
+                    onChange={(e) => onRename(e.target.value)}
+                    className="min-w-0 flex-1 border-b-2 border-[#9ACBD0] text-xl font-semibold text-[#006A71] focus:border-[#006A71] focus:outline-none"
                 />
                 <button
-                    className="text-[#006A71] hover:text-[#48A6A7] p-1 transition-all"
-                    onClick={() =>
-                        setOpenDropdownIndex(
-                            openDropdownIndex === index ? null : index
-                        )
-                    }
+                    type="button"
+                    onClick={onDelete}
+                    className="cursor-pointer text-sm text-[#B52B27] hover:underline"
+                    aria-label={`Delete ${cls.name}`}
                 >
-                    ⋮
+                    Delete
                 </button>
-
-                {/* Dropdown Menu */}
-                {openDropdownIndex === index && (
-                    <div className="absolute right-0 top-0 mt-2 w-40 bg-white border border-[#9ACBD0] rounded-lg shadow-lg">
-                        <ul className="py-2">
-                            <li
-                                className="px-4 py-2 text-[#006A71] hover:bg-[#9ACBD0] cursor-pointer transition-all"
-                                onClick={() =>
-                                    console.log("Edit class:", cls.name)
-                                }
-                            >
-                                Edit
-                            </li>
-                            <li
-                                className="px-4 py-2 text-[#D9534F] hover:bg-[#9ACBD0] cursor-pointer transition-all"
-                                onClick={() => onDeleteClass(cls.name)}
-                            >
-                                Delete
-                            </li>
-                        </ul>
-                    </div>
-                )}
             </div>
 
-            {/* Image Count */}
             <p className="mt-3 text-sm font-medium text-[#006A71]">
-                Image Samples: {cls.count}
+                {cls.images.length} {cls.images.length === 1 ? "image" : "images"}
             </p>
 
-            {/* Camera and Upload Buttons */}
-            <div className="mt-4 flex gap-3">
-                {!isCameraActive ? (
-                    <button
-                        className="bg-[#48A6A7] hover:bg-[#006A71] px-4 py-2 rounded-lg text-white transition-all"
-                        onClick={startCamera}
-                    >
-                        Start Camera
-                    </button>
-                ) : (
-                    <button
-                        className="bg-[#D9534F] hover:bg-[#B52B27] px-4 py-2 rounded-lg text-white transition-all"
-                        onClick={stopCamera}
-                    >
-                        Stop Camera
-                    </button>
-                )}
-                <label className="bg-[#48A6A7] hover:bg-[#006A71] px-4 py-2 rounded-lg text-white transition-all cursor-pointer">
-                    Upload Image
+            <div className="mt-3 flex flex-wrap gap-3">
+                <Button variant="secondary" onClick={isActive ? stop : start}>
+                    {isActive ? "Stop camera" : "Use camera"}
+                </Button>
+                {isActive && <Button onClick={capture}>Capture</Button>}
+                <label
+                    className={`${buttonClass("secondary")} focus-within:ring-2 focus-within:ring-[#48A6A7]`}
+                >
+                    Upload images
                     <input
                         type="file"
                         accept="image/*"
-                        className="hidden"
-                        onChange={onUploadImage}
+                        multiple
+                        className="sr-only"
+                        onChange={upload}
                     />
                 </label>
             </div>
 
-            {/* Video Feed */}
-            <div className={`mt-4 ${isCameraActive ? "" : "hidden"}`}>
-                <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-82 h-62 rounded-lg border-2 border-[#9ACBD0]"
-                />
-                <canvas
-                    ref={canvasRef}
-                    width="224"
-                    height="224"
-                    className="hidden"
-                />
-            </div>
+            <video
+                ref={videoRef}
+                playsInline
+                muted
+                className={`mt-4 w-full max-w-sm rounded-lg ${isActive ? "" : "hidden"}`}
+            />
 
-            {/* Capture Image Button */}
-            <div className="mt-4">
-                <button
-                    className="bg-[#006A71] hover:bg-[#48A6A7] px-4 py-2 rounded-lg text-white transition-all"
-                    onClick={captureImage}
-                    disabled={!isCameraActive}
-                >
-                    Capture Image
-                </button>
-            </div>
-
-            {/* Image Previews */}
-            <div className="flex gap-2 mt-4 overflow-auto">
-                {cls.images.map((img, idx) => (
-                    <div key={idx} className="relative inline-block group">
-                        <img
-                            src={img}
-                            alt="sample"
-                            className="w-16 h-16 rounded-md object-cover border border-[#9ACBD0]"
-                        />
-                        <button
-                            className="absolute top-0 right-0 bg-[#D9534F] hover:bg-[#B52B27] text-white rounded-full w-4 h-4 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                            onClick={() => onDeleteImage(cls.name, idx)}
-                        >
-                            ×
-                        </button>
-                    </div>
-                ))}
-            </div>
-        </div>
+            {cls.images.length > 0 && (
+                <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+                    {cls.images.map((src, index) => (
+                        <div key={index} className="relative shrink-0">
+                            <img
+                                src={src}
+                                alt={`${cls.name} sample ${index + 1}`}
+                                className="h-16 w-16 rounded-md object-cover"
+                            />
+                            <button
+                                type="button"
+                                aria-label={`Remove ${cls.name} sample ${index + 1}`}
+                                onClick={() => onDeleteImage(index)}
+                                className="absolute right-0 top-0 h-5 w-5 cursor-pointer rounded-full bg-[#B52B27] text-xs text-white"
+                            >
+                                ×
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </fieldset>
     );
 };

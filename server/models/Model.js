@@ -12,6 +12,8 @@ const ModelObjectSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       required: true,
     },
+    // Summary of modelJson, so lists do not need to load it.
+    classes: [{ _id: false, label: String, samples: Number }],
     isPublic: {
       type: Boolean,
       default: false,
