@@ -1,53 +1,25 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { motion } from "framer-motion";
-import Navbar from "@/utils/navbar";
+import { Page } from "@/components/page";
 
-// 🔄 Animated Loading Spinner Component
-const LoadingSpinner = () => (
-    <div className="flex flex-col items-center justify-center min-h-[40vh]">
-        <motion.div
-            className="w-12 h-12 border-4 border-[#9ACBD0] border-t-[#48A6A7] rounded-full animate-spin"
-            initial={{ rotate: 0 }}
-            animate={{ rotate: 360 }}
-            transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-        />
-        <p className="mt-4 text-[#006A71] font-semibold">
-            Loading Teachable Machine...
-        </p>
-    </div>
-);
+// TensorFlow.js is large and needs the browser, so load it only on this page.
+const TeachableMachine = dynamic(() => import("@/components/teachableMachine"), {
+    loading: () => <p className="mt-8 text-center text-gray-700">Loading…</p>,
+    ssr: false,
+});
 
-// 🔄 Dynamically Load `TeachableMachine`
-const TeachableMachine = dynamic(
-    () => import("@/components/teachableMachine"),
-    {
-        loading: () => <LoadingSpinner />, // Use the animated spinner while loading
-        ssr: false,
-    }
-);
-
-export default function Train() {
+export default function TrainPage() {
     return (
-        <>
-            <Navbar />
-            <div className="bg-gradient-to-b from-[#F2EFE7] to-[#DDEDEB] min-h-screen mt-10 pt-10">
-                <motion.h1
-                    className="text-5xl font-bold text-[#006A71] text-center mt-10"
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                >
-                    Train Your AI Model
-                </motion.h1>
-                <p className="text-gray-700 text-center mt-2 max-w-2xl mx-auto">
-                    Use Teachable Machine to train and test your AI model in
-                    real-time.
+        <Page>
+            <div className="px-4 text-center">
+                <h1 className="text-4xl font-bold text-[#006A71]">Train your model</h1>
+                <p className="mx-auto mt-3 max-w-2xl text-gray-700">
+                    Collect images for each class, train, and test the result. Everything runs in
+                    your browser, and your images are never uploaded.
                 </p>
-
-                <TeachableMachine />
             </div>
-        </>
+            <TeachableMachine />
+        </Page>
     );
 }

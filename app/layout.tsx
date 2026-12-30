@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-    title: "NeuralDoodle",
-    description: "Created by Rahul Gogra",
+    title: { default: "NeuralDoodle", template: "%s | NeuralDoodle" },
+    description: "Train an image classifier in your browser. No code, and your images never leave your device.",
 };
 
 export default function RootLayout({

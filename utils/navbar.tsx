@@ -1,32 +1,19 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
+import { useUser } from "@/lib/session";
 import ScrollProgressCircle from "./scrollProgress";
 import MenuButton from "@/components/hamburger";
 
 const Navbar = () => {
     const [menuOpen, setMenuOpen] = useState(false);
-    const [user, setUser] = useState({
-        email: "",
-        id: "",
-        name: "",
-        provider: "",
-    });
-
-    useEffect(() => {
-        try {
-            const data = localStorage.getItem("user");
-            if (data && data !== "undefined") {
-                setUser(JSON.parse(data));
-            }
-        } catch (err) {
-            console.error("Failed to load user:", err);
-        }
-    }, []);
+    const user = useUser();
 
     const navLinks = [
         { name: "Home", href: "/" },
+        { name: "Train", href: "/train" },
+        { name: "Library", href: "/models" },
         { name: "About", href: "/about" },
         { name: "Contact", href: "/contact" },
         { name: "FAQ's", href: "/faq" },
@@ -39,9 +26,9 @@ const Navbar = () => {
                 <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
                     {/* Logo */}
                     <Link href="/">
-                        <h1 className="text-3xl font-bold text-[#006A71]">
+                        <span className="text-3xl font-bold text-[#006A71]">
                             Neural Doodle
-                        </h1>
+                        </span>
                     </Link>
 
                     {/* Desktop Nav */}
@@ -58,10 +45,10 @@ const Navbar = () => {
                         ))}
                         <li>
                             <Link
-                                href={user.name ? "/profile" : "/auth"}
+                                href={user ? "/profile" : "/auth"}
                                 className="hover:text-[#48A6A7] transition-colors"
                             >
-                                {user.name || "Login/Register"}
+                                {user ? user.name || "Profile" : "Login/Register"}
                             </Link>
                         </li>
                     </ul>
@@ -124,11 +111,11 @@ const Navbar = () => {
                                         </Link>
                                     ))}
                                     <Link
-                                        href={user.name ? "/profile" : "/auth"}
+                                        href={user ? "/profile" : "/auth"}
                                         onClick={() => setMenuOpen(false)}
                                         className="hover:text-[#48A6A7] transition-colors"
                                     >
-                                        {user.name || "Login/Register"}
+                                        {user ? user.name || "Profile" : "Login/Register"}
                                     </Link>
                                 </div>
                             </motion.div>
