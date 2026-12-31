@@ -10,6 +10,10 @@ const faqs = [
         answer: "NeuralDoodle lets you train an image classifier in your browser, using your webcam or your own pictures. It is inspired by Google's Teachable Machine.",
     },
     {
+        question: "What is Doodle Lab?",
+        answer: "A neural network written from scratch that learns to read your drawings while you watch. You can train it on handwritten digits or on doodles you invent, and break it on purpose to see why settings matter.",
+    },
+    {
         question: "Do I need coding experience to use it?",
         answer: "No. Add images for each class, press Train, and test the result.",
     },
