@@ -1,5 +1,6 @@
 "use client";
 import Navbar from "@/utils/navbar";
+import ScrollProgressCircle from "@/utils/scrollProgress";
 import type { NextPage } from "next";
 import { motion } from "framer-motion";
 import Image from "next/image";
@@ -9,7 +10,7 @@ import Link from "next/link";
 
 const Home: NextPage = () => {
     const text =
-        "Train your own AI model in your browser with no coding required.";
+        "Draw, train and watch a neural network learn in your browser.";
     const techStack = [
         {
             name: "Next.js",
@@ -70,8 +71,8 @@ const Home: NextPage = () => {
             text: "#006A71",
         },
         {
-            title: "See How Accurate It Is",
-            desc: "Every trained model gets a cross-validated accuracy score and a confusion matrix.",
+            title: "See Inside the Network",
+            desc: "Watch neurons, accuracy and loss change live while the network learns your drawings.",
             icon: "https://cdn-icons-png.flaticon.com/512/2921/2921222.png",
             bg: "#48A6A7",
             text: "#F2EFE7",
@@ -88,6 +89,7 @@ const Home: NextPage = () => {
     return (
         <>
             <Navbar />
+            <ScrollProgressCircle />
             {/* Hero Section */}
             <div className="relative min-h-screen overflow-hidden">
                 {/* Position the SVG as absolute to act as background */}
@@ -132,14 +134,14 @@ const Home: NextPage = () => {
                             whileTap={{ scale: 0.9 }}
                             className="bg-[#48A6A7] text-white font-semibold rounded-lg shadow-lg hover:bg-[#006A71] transition cursor-pointer"
                         >
-                            <Link href="/train" className="block px-6 py-3">Start Training</Link>
+                            <Link href="/doodle-lab" className="block px-6 py-3">Open Doodle Lab</Link>
                         </motion.div>
                         <motion.div
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
                             className="bg-[#9ACBD0] text-gray-900 font-semibold rounded-lg shadow-lg hover:bg-[#48A6A7] transition cursor-pointer"
                         >
-                            <Link href="/importModel" className="block px-6 py-3">Make Predictions</Link>
+                            <Link href="/train" className="block px-6 py-3">Train on Photos</Link>
                         </motion.div>
                         <motion.div
                             whileHover={{ scale: 1.1 }}

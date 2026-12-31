@@ -3,7 +3,6 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useUser } from "@/lib/session";
-import ScrollProgressCircle from "./scrollProgress";
 import MenuButton from "@/components/hamburger";
 
 const Navbar = () => {
@@ -12,6 +11,7 @@ const Navbar = () => {
 
     const navLinks = [
         { name: "Home", href: "/" },
+        { name: "Doodle Lab", href: "/doodle-lab" },
         { name: "Train", href: "/train" },
         { name: "Library", href: "/models" },
         { name: "About", href: "/about" },
@@ -21,7 +21,6 @@ const Navbar = () => {
 
     return (
         <>
-            <ScrollProgressCircle />
             <nav className="fixed top-0 left-0 w-full z-50 bg-[#F2EFE7] shadow-md">
                 <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
                     {/* Logo */}
@@ -32,7 +31,7 @@ const Navbar = () => {
                     </Link>
 
                     {/* Desktop Nav */}
-                    <ul className="hidden md:flex space-x-8 text-[#006A71] text-xl font-semibold">
+                    <ul className="hidden lg:flex space-x-7 text-[#006A71] text-lg font-semibold">
                         {navLinks.map(({ name, href }) => (
                             <li key={name}>
                                 <Link
@@ -56,7 +55,7 @@ const Navbar = () => {
                     {/* Mobile Menu Button */}
                     <div
                         onClick={() => setMenuOpen(!menuOpen)}
-                        className="md:hidden"
+                        className="lg:hidden"
                     >
                         <MenuButton
                             isOpen={menuOpen}
